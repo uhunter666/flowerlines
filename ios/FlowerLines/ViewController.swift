@@ -70,7 +70,12 @@ class ViewController: UIViewController {
     }
 
     func watchAd() {
-        AdManager.shared.showAd(from: self) { [weak self] in self?.startNewGame() }
+        AdManager.shared.showRewardedAd(from: self) { [weak self] in
+            guard let self = self else { return }
+            let ts = CACurrentMediaTime() * 1000
+            self.gameLogic.grantRainbowReward(ts: ts)
+            self.gameView.setNeedsOneFrame()
+        }
     }
 
     func handleGameOver() {

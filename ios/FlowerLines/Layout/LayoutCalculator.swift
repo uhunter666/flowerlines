@@ -29,8 +29,9 @@ struct Layout {
     var volumeBtn: CGRect {
         CGRect(x: 290*scale, y: 12*scale, width: 36*scale, height: 36*scale)
     }
-    var gobAdBtn: CGRect {
-        CGRect(x: 142*scale, y: 340*scale, width: 220*scale, height: 44*scale)
+    /// Rainbow-wildcard ad reward button, in score bar to the left of the volume button.
+    var adBtn: CGRect {
+        CGRect(x: 244*scale, y: 12*scale, width: 36*scale, height: 36*scale)
     }
     var gobBtn: CGRect {
         CGRect(x: 142*scale, y: 394*scale, width: 220*scale, height: 38*scale)

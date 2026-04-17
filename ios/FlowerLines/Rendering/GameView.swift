@@ -185,15 +185,21 @@ class GameView: UIView {
 
         // Score bar
         if ly < L.headerHeight {
-            if L.newGameBtn.contains(CGPoint(x: lx, y: ly)) { onNewGame?(); setNeedsOneFrame() }
-            if L.volumeBtn.contains(CGPoint(x: lx, y: ly))  { onVolumeToggle?() }
+            if L.newGameBtn.contains(CGPoint(x: lx, y: ly)) {
+                onNewGame?(); setNeedsOneFrame()
+            } else if L.volumeBtn.contains(CGPoint(x: lx, y: ly)) {
+                onVolumeToggle?()
+            } else if L.adBtn.contains(CGPoint(x: lx, y: ly)) {
+                // Rainbow power-up — only trigger if not cooling down and no rainbows pending
+                let now = CACurrentMediaTime() * 1000
+                if state.canWatchAd(now: now) { onWatchAd?() }
+            }
             return
         }
 
         // Game over buttons
         if state.phase == .gameover {
-            if L.gobAdBtn.contains(CGPoint(x: lx, y: ly)) { onWatchAd?() }
-            else if L.gobBtn.contains(CGPoint(x: lx, y: ly)) { onNewGame?(); setNeedsOneFrame() }
+            if L.gobBtn.contains(CGPoint(x: lx, y: ly)) { onNewGame?(); setNeedsOneFrame() }
             return
         }
 

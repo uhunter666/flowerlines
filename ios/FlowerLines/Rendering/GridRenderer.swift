@@ -75,6 +75,13 @@ struct GridRenderer {
         NSAttributedString(string: "Best: \(state.highScore)", attributes: bestAttr)
             .draw(at: CGPoint(x: 160*L.scale, y: L.headerHeight/2 - L.bestFontSize/2))
 
+        // Rainbow ad button (opt-in power-up; never auto-pops)
+        let canAd = state.canWatchAd(now: CACurrentMediaTime() * 1000)
+        let adFill   = canAd ? UIColor(hex: "#f57c00") : UIColor(hex: "#4d4d4d")
+        let adStroke = canAd ? UIColor(hex: "#ffcc80") : UIColor(hex: "#7a7a7a")
+        drawRoundedButton(ctx: ctx, rect: L.adBtn, fill: adFill,
+                          stroke: adStroke, label: "🌈", fontSize: 16*L.scale)
+
         // Volume button
         drawRoundedButton(ctx: ctx, rect: L.volumeBtn, fill: UIColor(hex: "#43a047"),
                           stroke: UIColor(hex: "#81c784"), label: "🔊", fontSize: 16*L.scale)
@@ -125,10 +132,7 @@ struct GridRenderer {
         let s2 = NSAttributedString(string: "Best Score: \(state.highScore)", attributes: bestAttr2)
         s2.draw(at: CGPoint(x: cx - s2.size().width/2, y: 310*L.scale - L.gameOverBodyFont/2))
 
-        // Buttons
-        drawRoundedButton(ctx: ctx, rect: L.gobAdBtn, fill: UIColor(hex: "#2e7d32"),
-                          stroke: UIColor(hex: "#81c784"), label: "▶ Watch Ad & Play Again",
-                          fontSize: L.gameOverBtnFont * 0.82)
+        // Play Again button (the ad button was moved to the score bar as a rainbow power-up)
         drawRoundedButton(ctx: ctx, rect: L.gobBtn, fill: UIColor(hex: "#1b5e20"),
                           stroke: UIColor(hex: "#4caf50"), label: "Play Again",
                           fontSize: L.gameOverBtnFont * 0.88)

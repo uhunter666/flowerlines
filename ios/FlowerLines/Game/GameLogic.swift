@@ -47,6 +47,13 @@ func findPath(board: [[Int?]], from: GridPos, to: GridPos) -> [GridPos]? {
 }
 
 // MARK: - Line Detection
+/// Cell matches a target line type if it holds that type OR is a rainbow wildcard.
+/// Rainbows also match themselves (all-rainbow lines are valid).
+private func cellMatches(_ cell: Int?, lineType: Int) -> Bool {
+    guard let c = cell else { return false }
+    return c == lineType || c == RAINBOW || lineType == RAINBOW
+}
+
 func findLines(board: [[Int?]]) -> [AnimCell] {
     var hitSet: Set<GridPos> = []
     let dirs = [(0,1),(1,0),(1,1),(1,-1)]
@@ -55,11 +62,13 @@ func findLines(board: [[Int?]]) -> [AnimCell] {
             guard let type = board[row][col] else { continue }
             for (dr,dc) in dirs {
                 let pr = row-dr, pc = col-dc
+                // If the previous cell matches this line's type, this isn't a new line start
                 if pr >= 0, pr < GRID_SIZE, pc >= 0, pc < GRID_SIZE,
-                   board[pr][pc] == type { continue }
+                   cellMatches(board[pr][pc], lineType: type) { continue }
                 var run: [GridPos] = []
                 var r = row, c = col
-                while r >= 0, r < GRID_SIZE, c >= 0, c < GRID_SIZE, board[r][c] == type {
+                while r >= 0, r < GRID_SIZE, c >= 0, c < GRID_SIZE,
+                      cellMatches(board[r][c], lineType: type) {
                     run.append(GridPos(row: r, col: c)); r += dr; c += dc
                 }
                 if run.count >= LINE_MIN { run.forEach { hitSet.insert($0) } }
@@ -236,5 +245,15 @@ class GameLogic {
     func saveHS() {
         guard let state = state else { return }
         if state.score > state.highScore { state.highScore = state.score }
+    }
+
+    // MARK: - Rainbow Ad Reward
+    /// Grants 3 rainbow wildcard flowers as the next batch of spawns, and records
+    /// the reward time for cooldown tracking. Caller is responsible for having
+    /// already confirmed the ad was watched to completion.
+    func grantRainbowReward(ts: Double) {
+        guard let state = state else { return }
+        state.nextFlowers = Array(repeating: RAINBOW, count: SPAWN_COUNT)
+        state.lastAdAt = ts
     }
 }
