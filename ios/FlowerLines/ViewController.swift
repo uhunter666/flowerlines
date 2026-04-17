@@ -13,6 +13,24 @@ class ViewController: UIViewController {
         setupGameView()
         AudioManager.shared.setup()
         AdManager.shared.setup()
+
+        // Pause rendering & audio when the app goes to background to save battery
+        NotificationCenter.default.addObserver(self, selector: #selector(appDidEnterBackground),
+                                               name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(appWillEnterForeground),
+                                               name: UIApplication.willEnterForegroundNotification, object: nil)
+    }
+
+    @objc private func appDidEnterBackground() {
+        gameView.stopLoop()
+        AudioManager.shared.pauseBGM()
+    }
+
+    @objc private func appWillEnterForeground() {
+        gameView.startLoop()
+        gameView.updateLoopState()
+        gameView.setNeedsOneFrame()
+        AudioManager.shared.resumeBGM()
     }
 
     private func setupGame() {

@@ -1179,14 +1179,14 @@
 
     // Score bar
     if (py < GRID_TOP) {
-      if (px >= BTN.x && px <= BTN.x+BTN.w && py >= BTN.y && py <= BTN.y+BTN.h) initGame();
+      if (px >= BTN.x && px <= BTN.x+BTN.w && py >= BTN.y && py <= BTN.y+BTN.h) { initGame(); scheduleFrame(); }
       else if (px >= VOL_BTN.x && px <= VOL_BTN.x+VOL_BTN.w && py >= VOL_BTN.y && py <= VOL_BTN.y+VOL_BTN.h) openVolumePanel();
       return;
     }
 
     // Game over overlay (click restart button)
     if (state.phase === 'GAMEOVER') {
-      if (px >= GOB.x && px <= GOB.x+GOB.w && py >= GOB.y && py <= GOB.y+GOB.h) initGame();
+      if (px >= GOB.x && px <= GOB.x+GOB.w && py >= GOB.y && py <= GOB.y+GOB.h) { initGame(); scheduleFrame(); }
       return;
     }
 
@@ -1198,6 +1198,7 @@
       const row = Math.floor((py - GRID_TOP) / CELL_SIZE);
       if (col < 0 || col >= GRID_SIZE || row < 0 || row >= GRID_SIZE) return;
       handleClick(row, col);
+      scheduleFrame();   // redraw after every grid interaction
     }
   });
 
@@ -1221,11 +1222,28 @@
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // GAME LOOP & START
+  // GAME LOOP & START  (on-demand rendering to save battery)
   // ═══════════════════════════════════════════════════════════════
+  let rafId = null;
+
+  // Request a render frame; no-op if one is already scheduled.
+  function scheduleFrame() {
+    if (rafId === null) {
+      rafId = requestAnimationFrame(gameLoop);
+    }
+  }
+
   function gameLoop(ts) {
+    rafId = null;
     render(ts);
-    requestAnimationFrame(gameLoop);
+
+    // Keep the loop running only when the screen is actively changing:
+    //   ANIMATING  → move / eliminate / spawn animations at 60 fps
+    //   SELECTED   → pulsing selection ring needs continuous frames
+    if (state.phase === 'ANIMATING' || state.phase === 'SELECTED') {
+      scheduleFrame();
+    }
+    // IDLE and GAMEOVER are static — no further frames until user input.
   }
 
   // Start BGM + unlock AudioContext on first user interaction (browser autoplay policy)
@@ -1239,8 +1257,17 @@
   document.addEventListener('pointerdown', startAudio);
   document.addEventListener('keydown', startAudio);
 
+  // Pause rendering when the tab is hidden (saves battery when user switches away)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+    } else {
+      scheduleFrame();
+    }
+  });
+
   initGame();
-  requestAnimationFrame(gameLoop);
+  scheduleFrame();
   </script>
 
   <!-- Google AdSense — replace ca-pub-XXXXXXXXXXXXXXXX and slot IDs with your real values -->

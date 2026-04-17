@@ -20,17 +20,34 @@ class GameView: UIView {
     }
     required init?(coder: NSCoder) { super.init(coder: coder) }
 
-    // MARK: - Display Link
+    // MARK: - Display Link (on-demand rendering to save battery)
     func startLoop() {
-        displayLink?.invalidate()
+        guard displayLink == nil else { return }
         displayLink = CADisplayLink(target: self, selector: #selector(tick(_:)))
         displayLink?.add(to: .main, forMode: .common)
     }
 
     func stopLoop() { displayLink?.invalidate(); displayLink = nil }
 
+    /// Pause the display link when the screen is static (IDLE / GAMEOVER).
+    /// Call this after any state change to re-evaluate.
+    func updateLoopState() {
+        guard let state = gameState else { return }
+        let needsAnimation = state.phase == .animating || state.phase == .selected
+        displayLink?.isPaused = !needsAnimation
+    }
+
+    /// Request a single redraw (e.g. after a tap in IDLE state).
+    func setNeedsOneFrame() {
+        displayLink?.isPaused = false
+        setNeedsDisplay()
+        // Pause again after the next tick via updateLoopState()
+    }
+
     @objc private func tick(_ link: CADisplayLink) {
         setNeedsDisplay()
+        // After each frame, check if we still need to keep rendering
+        updateLoopState()
     }
 
     // MARK: - Layout
@@ -168,7 +185,7 @@ class GameView: UIView {
 
         // Score bar
         if ly < L.headerHeight {
-            if L.newGameBtn.contains(CGPoint(x: lx, y: ly)) { onNewGame?() }
+            if L.newGameBtn.contains(CGPoint(x: lx, y: ly)) { onNewGame?(); setNeedsOneFrame() }
             if L.volumeBtn.contains(CGPoint(x: lx, y: ly))  { onVolumeToggle?() }
             return
         }
@@ -176,7 +193,7 @@ class GameView: UIView {
         // Game over buttons
         if state.phase == .gameover {
             if L.gobAdBtn.contains(CGPoint(x: lx, y: ly)) { onWatchAd?() }
-            else if L.gobBtn.contains(CGPoint(x: lx, y: ly)) { onNewGame?() }
+            else if L.gobBtn.contains(CGPoint(x: lx, y: ly)) { onNewGame?(); setNeedsOneFrame() }
             return
         }
 
@@ -187,6 +204,7 @@ class GameView: UIView {
             if col >= 0, col < GRID_SIZE, row >= 0, row < GRID_SIZE {
                 let ts = (displayLink?.timestamp ?? 0) * 1000
                 gameLogic.handleTap(row: row, col: col, ts: ts)
+                setNeedsOneFrame()  // redraw after grid interaction
             }
         }
     }

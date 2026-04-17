@@ -50,6 +50,16 @@ class AudioManager {
     func playElim()     { guard !sfxMuted else { return }; sfxElim?.play(volume: sfxVolume) }
     func playGameOver() { guard !sfxMuted else { return }; sfxGameOver?.play(volume: sfxVolume) }
 
+    // MARK: - Lifecycle (background / foreground)
+    func pauseBGM() {
+        bgmPlayer?.pause()
+    }
+
+    func resumeBGM() {
+        guard !bgmMuted else { return }
+        bgmPlayer?.play()
+    }
+
     // MARK: - Volume Control
     func setBGMVolume(_ v: Float) {
         bgmVolume = max(0, min(1, v))
